@@ -867,4 +867,73 @@ public class ObjectPropertyUseNamedMappingTest
 
         return TestHelper.VerifyGenerator(source);
     }
+
+    [Fact]
+    public Task ShouldUseReferencedMappingWhenGenericUserMappingExists()
+    {
+        var source = TestSourceBuilder.MapperWithBodyAndTypes(
+            """
+            [MapProperty(nameof(A.Value), nameof(B.Value), Use = nameof(@OtherMapper.Modify)]
+            [MapProperty(nameof(A.Other), nameof(B.Other), Use = nameof(@OtherMapper.Identity)]
+            private static partial B Map(A source);
+            """,
+            "record A(string Value, string Other);",
+            "record B(string Value, string Other);",
+            """
+            class OtherMapper
+            {
+                public static string Modify(string source) => source + "-modified";
+                public static T Identity<T>(T input) => input;
+            }
+            """
+        );
+
+        return TestHelper.VerifyGenerator(source);
+    }
+
+    [Fact]
+    public Task ShouldUseReferencedMappingWhenGenericUserMappingExistsAndUseIsString()
+    {
+        var source = TestSourceBuilder.MapperWithBodyAndTypes(
+            """
+            [MapProperty(nameof(A.Value), nameof(B.Value), Use = "OtherMapper.Modify")]
+            [MapProperty(nameof(A.Other), nameof(B.Other), Use = "OtherMapper.Identity")]
+            private static partial B Map(A source);
+            """,
+            "record A(string Value, string Other);",
+            "record B(string Value, string Other);",
+            """
+            class OtherMapper
+            {
+                public static string Modify(string source) => source + "-modified";
+                public static T Identity<T>(T input) => input;
+            }
+            """
+        );
+
+        return TestHelper.VerifyGenerator(source);
+    }
+
+    [Fact]
+    public Task ShouldUseReferencedMappingOnUpdateWhenGenericUserMappingExists()
+    {
+        var source = TestSourceBuilder.MapperWithBodyAndTypes(
+            """
+            [MapProperty(nameof(A.Value), nameof(B.Value), Use = nameof(@OtherMapper.Modify)]
+            [MapProperty(nameof(A.Other), nameof(B.Other), Use = nameof(@OtherMapper.Identity)]
+            private static partial void Update(A source, [MappingTarget] B target);
+            """,
+            "class A { public string Value { get; set; } public string Other { get; set; } }",
+            "class B { public string Value { get; set; } public string Other { get; set; } }",
+            """
+            class OtherMapper
+            {
+                public static string Modify(string source) => source + "-modified";
+                public static T Identity<T>(T input) => input;
+            }
+            """
+        );
+
+        return TestHelper.VerifyGenerator(source);
+    }
 }

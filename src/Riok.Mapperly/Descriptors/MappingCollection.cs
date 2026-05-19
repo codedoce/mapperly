@@ -187,6 +187,17 @@ public class MappingCollection(GenericTypeChecker genericTypeChecker)
         if (_genericNewInstanceTemplates.Count == 0)
             return null;
 
+        // Honor an explicit non-generic Use reference instead of
+        // letting an unrelated generic template shadow it.
+        if (
+            mappingKey.Configuration.UseNamedMapping is { } name
+            && _newInstanceMappings.PeekNamed(name) is { } namedMapping
+            && namedMapping is not GenericUserImplementedNewInstanceMethodMapping
+        )
+        {
+            return null;
+        }
+
         foreach (var template in _genericNewInstanceTemplates)
         {
             if (template.TryCreateConcreteMapping(genericTypeChecker, mappingKey.Source, mappingKey.Target) is not { } mapping)
@@ -204,6 +215,17 @@ public class MappingCollection(GenericTypeChecker genericTypeChecker)
     {
         if (_genericExistingTargetTemplates.Count == 0)
             return null;
+
+        // Honor an explicit non-generic Use reference instead of
+        // letting an unrelated generic template shadow it.
+        if (
+            mappingKey.Configuration.UseNamedMapping is { } name
+            && _existingTargetMappings.PeekNamed(name) is { } namedMapping
+            && namedMapping is not GenericUserImplementedExistingTargetMethodMapping
+        )
+        {
+            return null;
+        }
 
         foreach (var template in _genericExistingTargetTemplates)
         {
@@ -316,6 +338,12 @@ public class MappingCollection(GenericTypeChecker genericTypeChecker)
 
             return mapping;
         }
+
+        /// <summary>
+        /// Like <see cref="FindNamed"/> but without marking the result as referenced.
+        /// Use for lookahead guards.
+        /// </summary>
+        public TUserMapping? PeekNamed(string name) => _namedMappings.GetValueOrDefault(name);
 
         private TUserMapping? FindByParameters(TypeMappingKey key, ParameterScope scope)
         {
